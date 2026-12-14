@@ -278,20 +278,11 @@ struct LiveHomeView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 9) {
                 ForEach(HomeCategory.allCases) { category in
-                    Button { withAnimation(.easeInOut(duration: 0.2)) { selectedCategory = category } } label: {
-                        Text(category.rawValue)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(selectedCategory == category ? Color.black : Color.white.opacity(0.86))
-                            .padding(.horizontal, 15).padding(.vertical, 9)
-                            .background {
-                                if selectedCategory == category {
-                                    Capsule().fill(FlixoraTheme.gradient)
-                                } else {
-                                    Capsule().fill(FlixoraTheme.surface)
-                                }
-                            }
-                    }
-                    .buttonStyle(.plain)
+                    HomeCategoryChip(
+                        category: category,
+                        isSelected: selectedCategory == category,
+                        action: { withAnimation(.easeInOut(duration: 0.2)) { selectedCategory = category } }
+                    )
                 }
             }
             .padding(.horizontal, 16)
@@ -406,8 +397,7 @@ struct LiveHomeView: View {
             }.padding(.horizontal, 17)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(section.items.indices, id: \.self) { index in
-                        let media = section.items[index]
+                    ForEach(Array(section.items.enumerated()), id: \.element.id) { index, media in
                         Button { selectedMedia = media } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 ZStack(alignment: .topLeading) {
@@ -516,6 +506,30 @@ struct LiveHomeView: View {
         var ids = savedIDs
         if ids.contains(media.id) { ids.remove(media.id) } else { ids.insert(media.id) }
         savedIDsStorage = ids.sorted().joined(separator: "|")
+    }
+}
+
+private struct HomeCategoryChip: View {
+    let category: HomeCategory
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(category.rawValue)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isSelected ? Color.black : Color.white.opacity(0.86))
+                .padding(.horizontal, 15)
+                .padding(.vertical, 9)
+                .background {
+                    if isSelected {
+                        Capsule().fill(FlixoraTheme.goldGradient)
+                    } else {
+                        Capsule().fill(Color.white.opacity(0.07))
+                    }
+                }
+        }
+        .buttonStyle(.plain)
     }
 }
 

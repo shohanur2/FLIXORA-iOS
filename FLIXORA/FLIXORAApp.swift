@@ -1,5 +1,4 @@
 import SwiftUI
-import AVKit
 
 @main
 struct FLIXORAApp: App {
@@ -7,276 +6,321 @@ struct FLIXORAApp: App {
         WindowGroup {
             RootTabView()
                 .preferredColorScheme(.dark)
+                .tint(FlixoraTheme.gold)
         }
     }
 }
 
 enum FlixoraTheme {
-    static let background = Color(red: 0.025, green: 0.025, blue: 0.025)
-    static let surface = Color(red: 0.085, green: 0.085, blue: 0.085)
-    static let elevated = Color(red: 0.12, green: 0.12, blue: 0.12)
-    static let gold = Color(red: 0.84, green: 0.68, blue: 0.27)
-    static let paleGold = Color(red: 1.0, green: 0.88, blue: 0.58)
+    static let background = Color(red: 0.018, green: 0.019, blue: 0.022)
+    static let gold = Color(red: 0.91, green: 0.73, blue: 0.34)
+    static let paleGold = Color(red: 1.0, green: 0.88, blue: 0.62)
     static let muted = Color.white.opacity(0.58)
-    static let gradient = LinearGradient(colors: [paleGold, gold, Color(red: 0.62, green: 0.43, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let glassStroke = Color.white.opacity(0.13)
+    static let goldGradient = LinearGradient(colors: [paleGold, gold, Color(red: 0.59, green: 0.39, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 enum FlixoraTab: String, CaseIterable, Identifiable {
-    case home = "Home"
-    case browser = "Browser"
-    case saved = "Saved"
-    case downloads = "Downloads"
-    case me = "Me"
-
+    case home = "Home", browser = "Browser", saved = "Saved", downloads = "Downloads", me = "Me"
     var id: String { rawValue }
     var symbol: String {
         switch self {
         case .home: "house.fill"
         case .browser: "safari"
-        case .saved: "bookmark.fill"
-        case .downloads: "arrow.down.circle.fill"
-        case .me: "person.crop.circle.fill"
+        case .saved: "bookmark"
+        case .downloads: "arrow.down.to.line"
+        case .me: "person.crop.circle"
         }
     }
 }
 
 struct RootTabView: View {
     @State private var selectedTab: FlixoraTab = .home
-
     var body: some View {
         ZStack {
             FlixoraTheme.background.ignoresSafeArea()
             Group {
                 switch selectedTab {
-                case .home: LiveHomeView()
+                case .home: HomeView()
                 case .browser: BrowserView()
                 case .saved: LibraryView(title: "Saved", subtitle: "Your saved movies and series", symbol: "bookmark")
-                case .downloads: LibraryView(title: "Downloads", subtitle: "Watch your downloaded videos offline", symbol: "arrow.down.circle")
+                case .downloads: LibraryView(title: "Downloads", subtitle: "Your offline collection", symbol: "arrow.down.to.line")
                 case .me: ProfileView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(spacing: 3) {
-                ForEach(FlixoraTab.allCases) { tab in
-                    Button {
-                        withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) { selectedTab = tab }
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: tab.symbol)
-                                .font(.system(size: 18, weight: .semibold))
-                                .frame(height: 21)
-                            Text(tab.rawValue)
-                                .font(.system(size: 10, weight: selectedTab == tab ? .semibold : .medium))
-                        }
-                        .foregroundStyle(selectedTab == tab ? FlixoraTheme.paleGold : Color.white.opacity(0.68))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background {
-                            if selectedTab == tab {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(FlixoraTheme.gold.opacity(0.14))
-                                    .overlay(alignment: .top) {
-                                        Capsule().fill(FlixoraTheme.gradient).frame(width: 22, height: 2)
-                                    }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.07), lineWidth: 0.7))
-            .padding(.horizontal, 16)
-            .padding(.top, 7)
-            .padding(.bottom, 4)
-            .background(LinearGradient(colors: [FlixoraTheme.background.opacity(0), FlixoraTheme.background.opacity(0.92)], startPoint: .top, endPoint: .bottom))
+            LiquidGlassTabBar(selection: $selectedTab)
+                .padding(.horizontal, 15)
+                .padding(.top, 7)
+                .padding(.bottom, 3)
         }
-        .tint(FlixoraTheme.gold)
+    }
+}
+
+struct LiquidGlassTabBar: View {
+    @Binding var selection: FlixoraTab
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(FlixoraTab.allCases) { tab in
+                let active = selection == tab
+                Button {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) { selection = tab }
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 18, weight: active ? .semibold : .regular))
+                            .symbolRenderingMode(.hierarchical)
+                            .frame(height: 21)
+                        Text(tab.rawValue).font(.system(size: 10, weight: active ? .semibold : .medium))
+                    }
+                    .foregroundStyle(active ? FlixoraTheme.paleGold : Color.white.opacity(0.72))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background {
+                        if active {
+                            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                .fill(FlixoraTheme.gold.opacity(0.16))
+                                .overlay(alignment: .top) {
+                                    Capsule().fill(FlixoraTheme.goldGradient).frame(width: 23, height: 2)
+                                }
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.34), radius: 22, x: 0, y: 8)
     }
 }
 
 struct HomeView: View {
-    @State private var searchText = ""
-    private let categories = ["Movies", "Anime", "Web Series", "Drama", "TV Shows"]
+    @State private var selectedCategory = "For You"
+    @State private var isSearchPresented = false
+    private let categories = ["For You", "Movies", "Anime", "Series", "Drama", "TV Shows"]
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 23) {
+            VStack(alignment: .leading, spacing: 25) {
                 header
-                searchBar
-                categorySelector
-                heroPanel
-                sectionHeading("Trending Now", action: "See all")
-                posterRow
-                sectionHeading("Popular Movies", action: "See all")
-                posterRow
-                sectionHeading("Web Series", action: "See all")
-                posterRow
+                searchField
+                categoryRail
+                welcomeFeature
+                feedStatus
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 22)
+            .padding(.horizontal, 19)
+            .padding(.top, 9)
+            .padding(.bottom, 28)
+        }
+        .sheet(isPresented: $isSearchPresented) {
+            SearchSheet()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
         }
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Text("FLIXORA")
-                .font(.system(size: 25, weight: .black, design: .rounded))
-                .tracking(1.4)
-                .foregroundStyle(FlixoraTheme.gradient)
-            Spacer()
-            Image(systemName: "bell")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(FlixoraTheme.surface, in: Circle())
-        }
-        .padding(.top, 8)
-    }
-
-    private var searchBar: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(FlixoraTheme.gold)
-            TextField("Searching Flixora", text: $searchText)
-                .font(.system(size: 14))
-                .tint(FlixoraTheme.gold)
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(FlixoraTheme.muted)
-                }
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("FLIXORA")
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(FlixoraTheme.goldGradient)
+                Text("ENTERTAINMENT, REIMAGINED")
+                    .font(.system(size: 8, weight: .semibold, design: .rounded))
+                    .tracking(2)
+                    .foregroundStyle(FlixoraTheme.muted)
             }
+            Spacer()
+            Button {} label: {
+                Image(systemName: "bell")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 43, height: 43)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Notifications")
         }
-        .padding(.horizontal, 15)
-        .frame(height: 48)
-        .background(FlixoraTheme.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.055), lineWidth: 1))
     }
 
-    private var categorySelector: some View {
+    private var searchField: some View {
+        Button { isSearchPresented = true } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(FlixoraTheme.paleGold)
+                Text("Search movies, series and anime").font(.system(size: 14)).foregroundStyle(.white.opacity(0.57))
+                Spacer()
+                Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .medium)).foregroundStyle(.white.opacity(0.62))
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 53)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var categoryRail: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 9) {
                 ForEach(categories, id: \.self) { category in
-                    categoryChip(category)
+                    let active = selectedCategory == category
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { selectedCategory = category }
+                    } label: {
+                        Text(category)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(active ? Color.black : Color.white.opacity(0.82))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background {
+                                if active {
+                                    Capsule().fill(FlixoraTheme.goldGradient)
+                                } else {
+                                    Capsule().fill(.ultraThinMaterial)
+                                        .overlay(Capsule().stroke(FlixoraTheme.glassStroke, lineWidth: 0.7))
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(.vertical, 1)
         }
     }
 
-    private func categoryChip(_ category: String) -> some View {
-        let isSelected = category == "Movies"
-        return Text(category)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(isSelected ? FlixoraTheme.background : Color.white.opacity(0.82))
-            .padding(.horizontal, 15)
-            .padding(.vertical, 9)
-            .background(isSelected ? FlixoraTheme.gradient : LinearGradient(colors: [FlixoraTheme.surface, FlixoraTheme.surface], startPoint: .leading, endPoint: .trailing), in: Capsule())
-    }
-
-    private var heroPanel: some View {
-        ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 25, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.25, green: 0.20, blue: 0.12), Color(red: 0.10, green: 0.09, blue: 0.07), FlixoraTheme.surface], startPoint: .topTrailing, endPoint: .bottomLeading))
-            Circle()
-                .fill(FlixoraTheme.gold.opacity(0.16))
-                .frame(width: 210, height: 210)
-                .blur(radius: 35)
-                .offset(x: 145, y: -65)
-            heroContent
-        }
-        .frame(height: 330)
-        .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 25).stroke(FlixoraTheme.gold.opacity(0.22), lineWidth: 0.8))
-    }
-
-    private var heroContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("FLIXORA ORIGINAL")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2.1)
-                .foregroundStyle(FlixoraTheme.paleGold)
-            Text("Your next\\nfavorite story.")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-            Text("Movies • Series • Anime")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.66))
-            HStack(spacing: 10) {
-                Label("Watch Now", systemImage: "play.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(FlixoraTheme.background)
-                    .padding(.horizontal, 15)
-                    .padding(.vertical, 11)
-                    .background(FlixoraTheme.gradient, in: Capsule())
-                Label("Info", systemImage: "info.circle")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.10), in: Capsule())
+    private var welcomeFeature: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 29, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 0.19, green: 0.15, blue: 0.09), Color(red: 0.075, green: 0.067, blue: 0.052), Color(red: 0.035, green: 0.035, blue: 0.035)], startPoint: .topTrailing, endPoint: .bottomLeading))
+            GeometryReader { proxy in
+                Circle().fill(FlixoraTheme.gold.opacity(0.19)).frame(width: 205, height: 205).blur(radius: 55)
+                    .position(x: proxy.size.width * 0.88, y: proxy.size.height * 0.12)
+                Circle().stroke(FlixoraTheme.gold.opacity(0.13), lineWidth: 1).frame(width: 205, height: 205)
+                    .position(x: proxy.size.width * 0.94, y: proxy.size.height * 0.22)
+                Circle().stroke(Color.white.opacity(0.07), lineWidth: 1).frame(width: 270, height: 270)
+                    .position(x: proxy.size.width * 0.94, y: proxy.size.height * 0.22)
             }
-            .padding(.top, 3)
+            .clipShape(RoundedRectangle(cornerRadius: 29, style: .continuous))
+            VStack(alignment: .leading, spacing: 13) {
+                Label("THE WORLD OF FLIXORA", systemImage: "sparkles")
+                    .font(.system(size: 9, weight: .bold)).tracking(2.1).foregroundStyle(FlixoraTheme.paleGold)
+                Text("Every story.\nOne destination.")
+                    .font(.system(size: 32, weight: .bold, design: .rounded)).tracking(-0.7)
+                    .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                Text("Discover movies, series and anime in one place.")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.66))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill").font(.system(size: 10, weight: .bold))
+                    Text("Explore FLIXORA").font(.system(size: 12, weight: .bold))
+                }
+                .foregroundStyle(Color.black).padding(.horizontal, 16).padding(.vertical, 11)
+                .background(FlixoraTheme.goldGradient, in: Capsule()).padding(.top, 3)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .padding(22)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(height: 315)
+        .overlay(RoundedRectangle(cornerRadius: 29, style: .continuous).stroke(FlixoraTheme.gold.opacity(0.24), lineWidth: 0.8))
+        .shadow(color: FlixoraTheme.gold.opacity(0.07), radius: 24, x: 0, y: 10)
     }
 
-    private func sectionHeading(_ title: String, action: String) -> some View {
-        HStack {
-            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-            Spacer()
-            Text(action).font(.system(size: 11, weight: .semibold)).foregroundStyle(FlixoraTheme.paleGold)
-        }
-    }
-
-    private var posterRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    private var feedStatus: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Discover").font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                Spacer()
+                Text(selectedCategory.uppercased()).font(.system(size: 9, weight: .bold)).tracking(1.3).foregroundStyle(FlixoraTheme.paleGold)
+            }
             HStack(spacing: 12) {
-                ForEach(0..<5, id: \.self) { index in
-                    posterPlaceholder(index: index)
+                Image(systemName: "rectangle.stack").font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(FlixoraTheme.paleGold).frame(width: 43, height: 43)
+                    .background(FlixoraTheme.gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your content feed is being connected").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                    Text("Real titles and artwork will appear here when the iOS feed is ready.")
+                        .font(.system(size: 10)).foregroundStyle(FlixoraTheme.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(FlixoraTheme.glassStroke, lineWidth: 0.7))
+        }
+    }
+}
+
+struct SearchSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(FlixoraTheme.paleGold)
+                    TextField("Search FLIXORA", text: $query)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().tint(FlixoraTheme.gold)
+                }
+                .padding(15)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+                if query.isEmpty {
+                    Text("Search movies, series and anime").font(.system(size: 13)).foregroundStyle(FlixoraTheme.muted)
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
+                Spacer()
+            }
+            .padding(20)
+            .background(FlixoraTheme.background.ignoresSafeArea())
+            .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.foregroundStyle(FlixoraTheme.paleGold)
                 }
             }
         }
-    }
-
-    private func posterPlaceholder(index: Int) -> some View {
-        RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .fill(LinearGradient(colors: [FlixoraTheme.elevated, Color(red: 0.16 + Double(index) * 0.012, green: 0.13, blue: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(alignment: .bottomLeading) {
-                Text("Coming soon")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .padding(9)
-            }
-            .frame(width: 116, height: 166)
     }
 }
 
 struct BrowserView: View {
-    @State private var searchText = ""
+    private let groups = [
+        ("Movies", "film", "Explore feature films"),
+        ("Anime", "sparkles.tv", "Japanese animation"),
+        ("Web Series", "tv", "Series and originals"),
+        ("Drama", "theatermasks", "Drama collections"),
+        ("TV Shows", "play.rectangle", "Television"),
+        ("Languages", "captions.bubble", "Browse by language")
+    ]
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Browse").font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
-            HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(FlixoraTheme.gold)
-                TextField("Search movies, series and anime", text: $searchText).tint(FlixoraTheme.gold)
-            }
-            .padding(14).background(FlixoraTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-            ForEach(["Movies", "Anime", "Web Series", "Drama", "TV Shows", "Bangla", "Hindi", "English"], id: \.self) { item in
-                HStack {
-                    Text(item).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(FlixoraTheme.gold)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 20) {
+                screenHeading("Browse", subtitle: "Find something worth watching")
+                ForEach(groups, id: \.0) { item in
+                    HStack(spacing: 14) {
+                        Image(systemName: item.1).font(.system(size: 18, weight: .medium)).foregroundStyle(FlixoraTheme.paleGold)
+                            .frame(width: 46, height: 46).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.0).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                            Text(item.2).font(.system(size: 11)).foregroundStyle(FlixoraTheme.muted)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(FlixoraTheme.muted)
+                    }
+                    .padding(13).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(FlixoraTheme.glassStroke, lineWidth: 0.7))
                 }
-                .padding(16).background(FlixoraTheme.surface, in: RoundedRectangle(cornerRadius: 13))
             }
-            Spacer()
+            .padding(20).padding(.top, 8)
         }
-        .padding(20).padding(.top, 10)
     }
 }
 
@@ -285,44 +329,66 @@ struct LibraryView: View {
     let subtitle: String
     let symbol: String
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 40, weight: .light)).foregroundStyle(FlixoraTheme.gradient)
-            Text(title).font(.system(size: 27, weight: .bold)).foregroundStyle(.white)
-            Text(subtitle).font(.system(size: 13)).foregroundStyle(FlixoraTheme.muted)
-            Text("Your library will appear here")
-                .font(.system(size: 12)).foregroundStyle(FlixoraTheme.muted)
-                .padding(.top, 18)
+        VStack(spacing: 13) {
+            Spacer()
+            Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(FlixoraTheme.goldGradient)
+                .frame(width: 76, height: 76).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+            Text(title).font(.system(size: 25, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            Text(subtitle).font(.system(size: 12)).foregroundStyle(FlixoraTheme.muted)
+            Text("Nothing here yet").font(.system(size: 11, weight: .medium)).foregroundStyle(FlixoraTheme.muted).padding(.top, 7)
             Spacer()
         }
-        .padding(.top, 90).padding(.horizontal, 20)
+        .frame(maxWidth: .infinity).padding(.horizontal, 24)
     }
 }
 
 struct ProfileView: View {
+    private let options = [
+        ("Watch History", "clock.arrow.circlepath"), ("My List", "bookmark"),
+        ("Settings", "gearshape"), ("Study Mode", "moon.zzz"),
+        ("Feedback", "bubble.left"), ("About FLIXORA", "info.circle")
+    ]
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Me").font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                screenHeading("Me", subtitle: "Your FLIXORA space")
                 HStack(spacing: 14) {
-                    Circle().fill(FlixoraTheme.elevated).frame(width: 66, height: 66)
-                        .overlay(Image(systemName: "person.fill").font(.system(size: 25)).foregroundStyle(FlixoraTheme.paleGold))
+                    Circle().fill(.ultraThinMaterial).frame(width: 64, height: 64)
+                        .overlay(Image(systemName: "person.fill").font(.system(size: 24)).foregroundStyle(FlixoraTheme.paleGold))
+                        .overlay(Circle().stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Flixora world").font(.system(size: 18, weight: .bold)).foregroundStyle(FlixoraTheme.gradient)
-                        Text("Welcome to FLIXORA").font(.system(size: 12)).foregroundStyle(FlixoraTheme.muted)
+                        Text("Flixora world").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(FlixoraTheme.goldGradient)
+                        Text("Welcome to FLIXORA").font(.system(size: 11)).foregroundStyle(FlixoraTheme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(FlixoraTheme.muted)
+                }
+                .padding(16).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 21).stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
+                VStack(spacing: 0) {
+                    ForEach(options, id: \.0) { item in
+                        HStack(spacing: 13) {
+                            Image(systemName: item.1).font(.system(size: 15, weight: .medium)).foregroundStyle(FlixoraTheme.paleGold).frame(width: 24)
+                            Text(item.0).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(FlixoraTheme.muted)
+                        }
+                        .padding(.vertical, 16)
+                        if item.0 != options.last?.0 { Divider().overlay(Color.white.opacity(0.07)) }
                     }
                 }
-                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(FlixoraTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                ForEach(["Watch History", "My List", "Settings", "Study Mode", "Feedback", "About FLIXORA"], id: \.self) { item in
-                    HStack {
-                        Text(item).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(FlixoraTheme.gold)
-                    }
-                    .padding(16).background(FlixoraTheme.surface, in: RoundedRectangle(cornerRadius: 13))
-                }
+                .padding(.horizontal, 15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(FlixoraTheme.glassStroke, lineWidth: 0.8))
             }
-            .padding(20).padding(.top, 10)
+            .padding(20).padding(.top, 8)
         }
+    }
+}
+
+private func screenHeading(_ title: String, subtitle: String) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+        Text(title).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(.white)
+        Text(subtitle).font(.system(size: 12)).foregroundStyle(FlixoraTheme.muted)
     }
 }

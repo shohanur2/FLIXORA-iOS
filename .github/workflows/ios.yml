@@ -13,8 +13,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Install Rust and iOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+
+      - name: Build SparkBoxCore for iOS device and simulators
+        run: |
+          git clone --depth 1 https://github.com/devfahim00/SparkBoxCore.git "$RUNNER_TEMP/SparkBoxCore"
+          cd "$RUNNER_TEMP/SparkBoxCore"
+          cargo build --release -p sparkbox-ffi --target aarch64-apple-ios
+          cargo build --release -p sparkbox-ffi --target aarch64-apple-ios-sim
+          cargo build --release -p sparkbox-ffi --target x86_64-apple-ios
+          mkdir -p "$GITHUB_WORKSPACE/Build"
+          lipo -create \
+            target/aarch64-apple-ios-sim/release/libsparkbox_ffi.a \
+            target/x86_64-apple-ios/release/libsparkbox_ffi.a \
+            -output "$RUNNER_TEMP/libsparkbox_ffi-simulator.a"
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/libsparkbox_ffi.a \
+            -headers bindings \
+            -library "$RUNNER_TEMP/libsparkbox_ffi-simulator.a" \
+            -headers bindings \
+            -output "$GITHUB_WORKSPACE/Build/SparkBoxCore.xcframework"
+
       - name: Build iOS Simulator app
         run: |
           xcodebuild \
@@ -22,5 +48,6 @@ jobs:
             -scheme FLIXORA \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            FRAMEWORK_SEARCH_PATHS="$(PROJECT_DIR)/Build" \
             CODE_SIGNING_ALLOWED=NO \
             build

@@ -18,6 +18,9 @@ enum FlixoraTheme {
     static let muted = Color.white.opacity(0.58)
     static let glassStroke = Color.white.opacity(0.13)
     static let goldGradient = LinearGradient(colors: [paleGold, gold, Color(red: 0.59, green: 0.39, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let gradient = goldGradient
+    static let surface = Color.white.opacity(0.07)
+    static let elevated = Color.white.opacity(0.11)
 }
 
 enum FlixoraTab: String, CaseIterable, Identifiable {
@@ -41,7 +44,7 @@ struct RootTabView: View {
             FlixoraTheme.background.ignoresSafeArea()
             Group {
                 switch selectedTab {
-                case .home: HomeView()
+                case .home: LiveHomeView()
                 case .browser: BrowserView()
                 case .saved: LibraryView(title: "Saved", subtitle: "Your saved movies and series", symbol: "bookmark")
                 case .downloads: LibraryView(title: "Downloads", subtitle: "Your offline collection", symbol: "arrow.down.to.line")

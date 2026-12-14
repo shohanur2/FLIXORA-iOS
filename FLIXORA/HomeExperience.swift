@@ -212,6 +212,7 @@ struct LiveHomeView: View {
         }
         .background(FlixoraTheme.background)
         .task { await store.load() }
+        .refreshable { await store.load() }
         .task(id: searchText) {
             guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
             try? await Task.sleep(nanoseconds: 280_000_000)
@@ -405,7 +406,8 @@ struct LiveHomeView: View {
             }.padding(.horizontal, 17)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(section.items.enumerated()), id: \.element.id) { index, media in
+                    ForEach(section.items.indices, id: \.self) { index in
+                        let media = section.items[index]
                         Button { selectedMedia = media } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 ZStack(alignment: .topLeading) {

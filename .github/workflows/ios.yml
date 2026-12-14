@@ -48,6 +48,5 @@ jobs:
             -scheme FLIXORA \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            FRAMEWORK_SEARCH_PATHS="$(PROJECT_DIR)/Build" \
             CODE_SIGNING_ALLOWED=NO \
             build

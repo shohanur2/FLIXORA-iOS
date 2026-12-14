@@ -48,7 +48,7 @@ struct RootTabView: View {
             FlixoraTheme.background.ignoresSafeArea()
             Group {
                 switch selectedTab {
-                case .home: HomeView()
+                case .home: LiveHomeView()
                 case .browser: BrowserView()
                 case .saved: LibraryView(title: "Saved", subtitle: "Your saved movies and series", symbol: "bookmark")
                 case .downloads: LibraryView(title: "Downloads", subtitle: "Watch your downloaded videos offline", symbol: "arrow.down.circle")

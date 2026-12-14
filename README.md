@@ -25,4 +25,4 @@ The Android project is read-only for this iOS work. Do not push, commit, or edit
 - CI: GitHub Actions macOS simulator build
 
 ## Implementation status
-The first commit establishes the native SwiftUI application shell and iPhone tab navigation. Screens currently provide visual scaffolding only. Provider data integration, saved/download persistence, subtitle handling, and AVPlayer playback must be implemented and tested as separate native iOS features before they are considered complete.
+The iOS Home screen calls the shared SparkBoxCore Rust FFI for live home sections, keyword suggestions, and search. Home feed results are cached locally; hero content and poster rows are populated only from provider responses. The Home screen exposes details and a local Saved action. Actual playback, downloads, and cross-tab Saved integration remain separate implementation steps.

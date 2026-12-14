@@ -9,16 +9,33 @@ private enum HomeCategory: String, CaseIterable, Identifiable {
     case tv = "TV Shows"
     var id: String { rawValue }
 
-    func includes(_ section: FlixoraHomeSection) -> Bool {
+    func matches(_ media: FlixoraHomeMedia, sectionTitle: String) -> Bool {
         guard self != .all else { return true }
-        let title = section.title.lowercased()
-        switch self {
-        case .all: return true
-        case .movies: return title.contains("movie") || section.items.contains { !$0.isSeries }
-        case .anime: return title.contains("anime") || section.items.contains { $0.genre.localizedCaseInsensitiveContains("anime") }
-        case .series: return (title.contains("series") && !title.contains("anime") && !title.contains("drama")) || section.items.contains { $0.isSeries && !$0.genre.localizedCaseInsensitiveContains("drama") }
-        case .drama: return title.contains("drama") || section.items.contains { $0.genre.localizedCaseInsensitiveContains("drama") }
-        case .tv: return title.contains("tv") || title.contains("show")
+        let genre = media.genre.lowercased()
+        let section = sectionTitle.lowercased()
+
+        // Prefer the provider's explicit subject type. Use genre/section hints only
+        // when the provider has not supplied a recognized type.
+        switch media.subjectType {
+        case 1: return self == .movies
+        case 2: return self == .series
+        case 3: return self == .drama
+        case 4: return self == .anime
+        case 6: return self == .tv
+        default:
+            switch self {
+            case .all: return true
+            case .movies:
+                return !media.isSeries && !genre.contains("anime") && !genre.contains("drama") && !genre.contains("tv")
+            case .anime:
+                return genre.contains("anime") || section.contains("anime")
+            case .series:
+                return media.isSeries && !genre.contains("anime") && !genre.contains("drama") && !section.contains("anime") && !section.contains("drama")
+            case .drama:
+                return genre.contains("drama") || section.contains("drama")
+            case .tv:
+                return section.contains("tv") || section.contains("show")
+            }
         }
     }
 }
@@ -177,7 +194,12 @@ struct LiveHomeView: View {
     }
 
     private var visibleSections: [FlixoraHomeSection] {
-        store.sections.filter { !$0.isBanner && selectedCategory.includes($0) }
+        store.sections.compactMap { section in
+            guard !section.isBanner else { return nil }
+            let items = section.items.filter { selectedCategory.matches($0, sectionTitle: section.title) }
+            guard !items.isEmpty else { return nil }
+            return FlixoraHomeSection(title: section.title, items: items, ranked: section.ranked, isBanner: section.isBanner)
+        }
     }
 
     var body: some View {
@@ -192,6 +214,21 @@ struct LiveHomeView: View {
                     heroSection.padding(.top, 8)
                     if !store.message.isNilOrEmpty && store.sections.isEmpty {
                         emptyState.padding(.top, 25)
+                    }
+                    if visibleSections.isEmpty && !store.isLoading && !store.sections.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "rectangle.stack")
+                                .font(.system(size: 25, weight: .light))
+                                .foregroundStyle(FlixoraTheme.gold)
+                            Text("No \(selectedCategory.rawValue) available")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Text("Try another category or check back later.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(FlixoraTheme.muted)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 34)
                     }
                     ForEach(visibleSections) { section in
                         contentSection(section).padding(.top, 22)

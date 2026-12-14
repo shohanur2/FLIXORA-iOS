@@ -170,7 +170,7 @@ struct LiveHomeView: View {
     }
 
     private var heroItems: [FlixoraHomeMedia] {
-        let featured = store.sections.filter { $0.ranked || ["trending", "popular", "featured", "hot", "top"].contains { $0.title.localizedCaseInsensitiveContains($0) } }
+        let featured = store.sections.filter { section in section.ranked || ["trending", "popular", "featured", "hot", "top"].contains { keyword in section.title.localizedCaseInsensitiveContains(keyword) } }
         let all = store.sections.filter(\.isBanner).flatMap(\.items) + featured.flatMap(\.items) + store.sections.flatMap(\.items)
         var seen = Set<String>()
         return all.filter { !$0.backdrop.isEmpty && seen.insert($0.id).inserted }

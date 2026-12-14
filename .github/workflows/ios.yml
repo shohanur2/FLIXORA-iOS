@@ -48,5 +48,18 @@ jobs:
             -scheme FLIXORA \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/FLIXORA-DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+          APP_PATH="$RUNNER_TEMP/FLIXORA-DerivedData/Build/Products/Debug-iphonesimulator/FLIXORA.app"
+          test -d "$APP_PATH"
+          mkdir -p "$GITHUB_WORKSPACE/Build"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$GITHUB_WORKSPACE/Build/FLIXORA-iOS-Simulator.zip"
+
+      - name: Upload iOS Simulator Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FLIXORA-iOS-Simulator
+          path: Build/FLIXORA-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14

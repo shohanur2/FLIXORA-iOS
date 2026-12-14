@@ -275,7 +275,20 @@ struct SearchSheet: View {
                 if query.isEmpty {
                     Text("Search movies, series and anime").font(.system(size: 13)).foregroundStyle(FlixoraTheme.muted)
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    VStack(spacing: 9) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 25, weight: .light))
+                            .foregroundStyle(FlixoraTheme.paleGold)
+                        Text("No results yet")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Text("Search will show matching FLIXORA titles when the catalog connection is ready.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(FlixoraTheme.muted)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 38)
                 }
                 Spacer()
             }
